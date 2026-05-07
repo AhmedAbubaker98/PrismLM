@@ -1,0 +1,59 @@
+{
+  "model": "Qwen/Qwen3.5-2B",
+  "device": "cpu",
+  "layers": "1-23",
+  "train_size": 400,
+  "eval_size": 100,
+  "activation_thresh": 0.01,
+  "python_floor": 0.0001,
+  "score": "python_rate",
+  "strength": 1.0,
+  "sae_dtype_eval": "float32",
+  "sae_dtype_profile": "float32",
+  "results": [
+    {
+      "percentile": 25.0,
+      "mask": "E:\\Repos\\PrismLM\\SHARD\\out\\phase0\\mask_p25.pt",
+      "kept_fraction": 0.675521187160326,
+      "python": {
+        "baseline_nll": 1.8735546875,
+        "masked_nll": 2.099453125,
+        "rel_increase": 0.1205721076663262
+      },
+      "text": {
+        "baseline_nll": 3.08421875,
+        "masked_nll": 4.79375,
+        "rel_increase": 0.5542833983484474
+      },
+      "separation_ratio": 4.597111297767001,
+      "gate": {
+        "quality_ok": false,
+        "kept_ok": false,
+        "sep_ok": true,
+        "pass": false
+      }
+    },
+    {
+      "percentile": 20.0,
+      "mask": "E:\\Repos\\PrismLM\\SHARD\\out\\phase0\\mask_p20.pt",
+      "kept_fraction": 0.7215868079144022,
+      "python": {
+        "baseline_nll": 1.8735546875,
+        "masked_nll": 2.044765625,
+        "rel_increase": 0.09138294101703415
+      },
+      "text": {
+        "baseline_nll": 3.08421875,
+        "masked_nll": 4.27140625,
+        "rel_increase": 0.38492324839150927
+      },
+      "separation_ratio": 4.212200265252549,
+      "gate": {
+        "quality_ok": true,
+        "kept_ok": false,
+        "sep_ok": true,
+        "pass": false
+      }
+    }
+  ]
+}

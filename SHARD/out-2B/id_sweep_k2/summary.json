@@ -1,0 +1,138 @@
+{
+  "model": "Qwen/Qwen3.5-2B",
+  "device": "cpu",
+  "layers": "1-23",
+  "eval_data": "SHARD\\data\\python_eval.jsonl",
+  "eval_examples": 50,
+  "strength": 1.0,
+  "sae_dtype": "float32",
+  "rates": "SHARD\\out\\identification\\rates_python.pt",
+  "baseline": {
+    "examples": 50,
+    "avg_nll": 1.810546875,
+    "finite_examples": 50,
+    "nonfinite_examples": 0,
+    "nonfinite_rate": 0.0
+  },
+  "grid": {
+    "keep_fractions": [
+      0.55,
+      0.6,
+      0.65
+    ],
+    "python_floors": [
+      0.0001
+    ],
+    "seed": 0
+  },
+  "results": [
+    {
+      "keep_fraction": 0.55,
+      "python_floor": 0.0001,
+      "baseline": {
+        "examples": 50,
+        "avg_nll": 1.810546875,
+        "finite_examples": 50,
+        "nonfinite_examples": 0,
+        "nonfinite_rate": 0.0
+      },
+      "identified": {
+        "examples": 50,
+        "avg_nll": 2.40078125,
+        "finite_examples": 50,
+        "nonfinite_examples": 0,
+        "nonfinite_rate": 0.0
+      },
+      "random": {
+        "examples": 50,
+        "avg_nll": 11.544270833333334,
+        "finite_examples": 24,
+        "nonfinite_examples": 26,
+        "nonfinite_rate": 0.52
+      },
+      "identified_rel_increase": 0.3259978425026968,
+      "random_rel_increase": 5.376123696512046,
+      "seconds": 219.37836739999693,
+      "tag": "k0.550_f1.0e-04",
+      "paths": {
+        "dir": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k2\\k0.550_f1.0e-04",
+        "mask_identified": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k2\\k0.550_f1.0e-04\\mask_identified.pt",
+        "mask_random": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k2\\k0.550_f1.0e-04\\mask_random.pt",
+        "identified_json": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k2\\k0.550_f1.0e-04\\py_identified.json",
+        "random_json": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k2\\k0.550_f1.0e-04\\py_random.json"
+      }
+    },
+    {
+      "keep_fraction": 0.6,
+      "python_floor": 0.0001,
+      "baseline": {
+        "examples": 50,
+        "avg_nll": 1.810546875,
+        "finite_examples": 50,
+        "nonfinite_examples": 0,
+        "nonfinite_rate": 0.0
+      },
+      "identified": {
+        "examples": 50,
+        "avg_nll": 2.28328125,
+        "finite_examples": 50,
+        "nonfinite_examples": 0,
+        "nonfinite_rate": 0.0
+      },
+      "random": {
+        "examples": 50,
+        "avg_nll": 11.654166666666667,
+        "finite_examples": 30,
+        "nonfinite_examples": 20,
+        "nonfinite_rate": 0.4
+      },
+      "identified_rel_increase": 0.26110032362459545,
+      "random_rel_increase": 5.436821287306724,
+      "seconds": 196.53808310000022,
+      "tag": "k0.600_f1.0e-04",
+      "paths": {
+        "dir": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k2\\k0.600_f1.0e-04",
+        "mask_identified": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k2\\k0.600_f1.0e-04\\mask_identified.pt",
+        "mask_random": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k2\\k0.600_f1.0e-04\\mask_random.pt",
+        "identified_json": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k2\\k0.600_f1.0e-04\\py_identified.json",
+        "random_json": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k2\\k0.600_f1.0e-04\\py_random.json"
+      }
+    },
+    {
+      "keep_fraction": 0.65,
+      "python_floor": 0.0001,
+      "baseline": {
+        "examples": 50,
+        "avg_nll": 1.810546875,
+        "finite_examples": 50,
+        "nonfinite_examples": 0,
+        "nonfinite_rate": 0.0
+      },
+      "identified": {
+        "examples": 50,
+        "avg_nll": 2.18359375,
+        "finite_examples": 50,
+        "nonfinite_examples": 0,
+        "nonfinite_rate": 0.0
+      },
+      "random": {
+        "examples": 50,
+        "avg_nll": 11.58614864864865,
+        "finite_examples": 37,
+        "nonfinite_examples": 13,
+        "nonfinite_rate": 0.26
+      },
+      "identified_rel_increase": 0.2060409924487594,
+      "random_rel_increase": 5.3992536225545935,
+      "seconds": 185.23999710000135,
+      "tag": "k0.650_f1.0e-04",
+      "paths": {
+        "dir": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k2\\k0.650_f1.0e-04",
+        "mask_identified": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k2\\k0.650_f1.0e-04\\mask_identified.pt",
+        "mask_random": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k2\\k0.650_f1.0e-04\\mask_random.pt",
+        "identified_json": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k2\\k0.650_f1.0e-04\\py_identified.json",
+        "random_json": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k2\\k0.650_f1.0e-04\\py_random.json"
+      }
+    }
+  ]
+}

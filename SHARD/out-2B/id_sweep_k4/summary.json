@@ -1,0 +1,101 @@
+{
+  "model": "Qwen/Qwen3.5-2B",
+  "device": "cpu",
+  "layers": "1-23",
+  "eval_data": "SHARD\\data\\python_eval.jsonl",
+  "eval_examples": 50,
+  "strength": 1.0,
+  "sae_dtype": "float32",
+  "rates": "SHARD\\out\\identification\\rates_python.pt",
+  "baseline": {
+    "examples": 50,
+    "avg_nll": 1.810546875,
+    "finite_examples": 50,
+    "nonfinite_examples": 0,
+    "nonfinite_rate": 0.0
+  },
+  "grid": {
+    "keep_fractions": [
+      0.9,
+      0.95
+    ],
+    "python_floors": [
+      0.0001
+    ],
+    "seed": 0
+  },
+  "results": [
+    {
+      "keep_fraction": 0.9,
+      "python_floor": 0.0001,
+      "baseline": {
+        "examples": 50,
+        "avg_nll": 1.810546875,
+        "finite_examples": 50,
+        "nonfinite_examples": 0,
+        "nonfinite_rate": 0.0
+      },
+      "identified": {
+        "examples": 50,
+        "avg_nll": 1.91703125,
+        "finite_examples": 50,
+        "nonfinite_examples": 0,
+        "nonfinite_rate": 0.0
+      },
+      "random": {
+        "examples": 50,
+        "avg_nll": 8.221875,
+        "finite_examples": 50,
+        "nonfinite_examples": 0,
+        "nonfinite_rate": 0.0
+      },
+      "identified_rel_increase": 0.058813376483279445,
+      "random_rel_increase": 3.5411003236245957,
+      "seconds": 133.1872934000021,
+      "tag": "k0.900_f1.0e-04",
+      "paths": {
+        "dir": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k4\\k0.900_f1.0e-04",
+        "mask_identified": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k4\\k0.900_f1.0e-04\\mask_identified.pt",
+        "mask_random": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k4\\k0.900_f1.0e-04\\mask_random.pt",
+        "identified_json": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k4\\k0.900_f1.0e-04\\py_identified.json",
+        "random_json": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k4\\k0.900_f1.0e-04\\py_random.json"
+      }
+    },
+    {
+      "keep_fraction": 0.95,
+      "python_floor": 0.0001,
+      "baseline": {
+        "examples": 50,
+        "avg_nll": 1.810546875,
+        "finite_examples": 50,
+        "nonfinite_examples": 0,
+        "nonfinite_rate": 0.0
+      },
+      "identified": {
+        "examples": 50,
+        "avg_nll": 1.874296875,
+        "finite_examples": 50,
+        "nonfinite_examples": 0,
+        "nonfinite_rate": 0.0
+      },
+      "random": {
+        "examples": 50,
+        "avg_nll": 6.43,
+        "finite_examples": 50,
+        "nonfinite_examples": 0,
+        "nonfinite_rate": 0.0
+      },
+      "identified_rel_increase": 0.03521035598705491,
+      "random_rel_increase": 2.551413160733549,
+      "seconds": 122.4617782000023,
+      "tag": "k0.950_f1.0e-04",
+      "paths": {
+        "dir": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k4\\k0.950_f1.0e-04",
+        "mask_identified": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k4\\k0.950_f1.0e-04\\mask_identified.pt",
+        "mask_random": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k4\\k0.950_f1.0e-04\\mask_random.pt",
+        "identified_json": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k4\\k0.950_f1.0e-04\\py_identified.json",
+        "random_json": "E:\\Repos\\PrismLM\\SHARD\\out\\id_sweep_k4\\k0.950_f1.0e-04\\py_random.json"
+      }
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "mode": "identification",
+  "model": "Qwen/Qwen3.5-2B",
+  "device": "cpu",
+  "layers": "1-23",
+  "profile": {
+    "data": "SHARD\\data\\python.jsonl",
+    "examples": 400,
+    "activation_thresh": 0.01,
+    "sae_dtype": "float32",
+    "rates_path": "E:\\Repos\\PrismLM\\SHARD\\out\\identification_k70\\rates_python.pt"
+  },
+  "mask": {
+    "keep_fraction": 0.7,
+    "python_floor": 0.0001,
+    "identified_path": "E:\\Repos\\PrismLM\\SHARD\\out\\identification_k70\\mask_identified.pt",
+    "random_path": "E:\\Repos\\PrismLM\\SHARD\\out\\identification_k70\\mask_random.pt",
+    "random_seed": 0
+  },
+  "python_nll": {
+    "eval_data": "SHARD\\data\\python_eval.jsonl",
+    "examples": 50,
+    "baseline": 1.810546875,
+    "identified": 2.1109375,
+    "random": NaN,
+    "identified_rel_increase": 0.16591154261057173,
+    "random_rel_increase": NaN
+  },
+  "timings": {
+    "python_baseline_seconds": 45.65537360000235,
+    "python_identified_seconds": 86.9269499999973,
+    "python_random_seconds": 86.72871859999941
+  },
+  "humaneval": null
+}

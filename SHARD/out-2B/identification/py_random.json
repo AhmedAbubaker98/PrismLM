@@ -1,0 +1,7 @@
+{
+  "examples": 100,
+  "avg_nll": Infinity,
+  "finite_examples": 0,
+  "nonfinite_examples": 100,
+  "nonfinite_rate": 1.0
+}

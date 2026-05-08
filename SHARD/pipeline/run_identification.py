@@ -1,15 +1,33 @@
-"""Identification-mode runner.
+"""Phase 1: Build identified and random masks from pre-computed SAE activation rates.
 
-Goal: positively identify a subset of SAE features that preserve Python ability.
+WHEN TO USE:
+    - AFTER Phase 0 (run_phase0.py) has produced rates_python.pt and rates_text.pt
+    - Need to create masks that keep "Python-relevant" features
+    - Before running HumanEval evaluation (Phase 2 / run_poc.py)
 
-Outputs a structured JSON report comparing:
-- Full model (no masking)
-- Identified python-only features (mask built from python activation rates only)
-- Random mask control with the same per-layer kept counts
+HOW IT WORKS:
+    1. Loads pre-computed activation rates (Python vs text)
+    2. Builds IDENTIFIED mask: keeps features where Python rate > threshold
+       - Threshold = percentile of (rate_python - rate_text) distribution
+       - Default percentile: 20 (keep top 80% most Python-specific features)
+    3. Builds RANDOM mask: keeps same number of features per layer, randomly chosen
+       - This is the control condition
+    4. Optionally runs HumanEval pass@1 with both masks (if --run-humaneval)
+    5. Writes comparison JSON report
 
-Optionally runs HumanEval pass@1 (requires `pip install human-eval` and --allow-exec).
+WHY THIS EXISTS:
+    - The identified mask should preserve Python coding ability
+    - The random mask controls for "number of features kept" (not which ones)
+    - HumanEval pass@1 measures actual coding performance
+
+TYPICAL USAGE:
+    python SHARD/run_identification.py --rates-python SHARD/out/rates_python.pt --rates-text SHARD/out/rates_text.pt --percentile 20 --layers 1-23 --run-humaneval --allow-exec
+
+OUTPUTS:
+    - SHARD/out/id_sweep_k4/k0.950_f1.0e-04/mask_identified.pt
+    - SHARD/out/id_sweep_k4/k0.950_f1.0e-04/mask_random.pt
+    - SHARD/out/id_sweep_k4/identification_report.json (if HumanEval run)
 """
-
 from __future__ import annotations
 
 import argparse
@@ -119,10 +137,11 @@ def main() -> None:
     rand_mask = out_dir / "mask_random.pt"
 
     # 1) Profile python activation rates (python-only)
+    # Updated paths after moving files to utils/ and masks/
     run_if_missing(
         [
             py,
-            str(root / "SHARD" / "profile_sae_rates.py"),
+            str(root / "SHARD" / "utils" / "profile_sae_rates.py"),
             "--model",
             args.model,
             "--domain",
@@ -150,7 +169,7 @@ def main() -> None:
     run_if_missing(
         [
             py,
-            str(root / "SHARD" / "make_id_mask.py"),
+            str(root / "SHARD" / "masks" / "make_id_mask.py"),
             "--rates-python",
             str(rates_py),
             "--keep-fraction",
@@ -168,7 +187,7 @@ def main() -> None:
     run_if_missing(
         [
             py,
-            str(root / "SHARD" / "make_random_mask.py"),
+            str(root / "SHARD" / "masks" / "make_random_mask.py"),
             "--template-mask",
             str(id_mask),
             "--seed",
@@ -200,7 +219,7 @@ def main() -> None:
         "python_baseline_seconds",
         [
             py,
-            str(root / "SHARD" / "masked_eval.py"),
+            str(root / "SHARD" / "eval" / "masked_eval.py"),
             "--model",
             args.model,
             "--mask",
@@ -225,7 +244,7 @@ def main() -> None:
         "python_identified_seconds",
         [
             py,
-            str(root / "SHARD" / "masked_eval.py"),
+            str(root / "SHARD" / "eval" / "masked_eval.py"),
             "--model",
             args.model,
             "--mask",
@@ -252,7 +271,7 @@ def main() -> None:
         "python_random_seconds",
         [
             py,
-            str(root / "SHARD" / "masked_eval.py"),
+            str(root / "SHARD" / "eval" / "masked_eval.py"),
             "--model",
             args.model,
             "--mask",
@@ -325,19 +344,10 @@ def main() -> None:
             samples_out = out_dir / f"humaneval_{label}_samples.jsonl"
             json_out = out_dir / f"humaneval_{label}_result.json"
 
+            # Updated path after moving humaneval_eval.py to eval/
             cmd = [
                 py,
-                str(root / "SHARD" / "humaneval_eval.py"),
-                "--model",
-                args.model,
-                "--device",
-                args.device,
-                "--layers",
-                args.layers,
-                "--strength",
-                str(args.strength),
-                "--sae-dtype",
-                args.sae_dtype_eval,
+                str(root / "SHARD" / "eval" / "humaneval_eval.py"),
                 "--max-tasks",
                 str(int(args.humaneval_tasks)),
                 "--max-new-tokens",

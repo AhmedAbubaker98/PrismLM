@@ -1,3 +1,28 @@
+"""Build DIFFERENTIAL mask from Python vs Text SAE activation rates.
+
+WHEN TO USE:
+    - Alternative to identified mask (uses both Python AND text rates)
+    - Want features that are SPECIFICALLY Python (high Python, low text)
+    - Standalone script (not called by pipeline scripts)
+
+HOW IT WORKS:
+    1. Loads Python and Text activation rates
+    2. Computes score per feature: rate_python - rate_text (or other modes)
+    3. Keeps features where score > percentile threshold
+    4. Modes: "diff" (default), "diff*python", "ratio", "python"
+
+WHY THIS EXISTS:
+    - Alternative to identified-only mask
+    - Directly optimizes for "features that fire for Python but not text"
+    - Less conservative than identified mask (may keep fewer features)
+
+TYPICAL USAGE:
+    python SHARD/make_diff_mask.py --rates-python SHARD/out/rates_python.pt --rates-text SHARD/out/rates_text.pt --diff-percentile 40 --out SHARD/out/mask_diff.pt
+
+OUTPUT:
+    - mask_diff.pt: dict[int, Tensor] where True = keep (high Python, low text)
+    - Prints per-layer statistics
+"""
 import argparse
 from pathlib import Path
 

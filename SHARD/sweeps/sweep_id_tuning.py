@@ -1,21 +1,29 @@
-"""Sweep keep_fraction / python_floor for identification-mode masks.
+"""Sweep keep_fraction / python_floor to find optimal identification mask parameters.
 
-This script is meant for fast iteration:
-- Reuse a previously profiled python activation-rate tensor (rates_python.pt)
-- Build identified + matched-size random masks for each config
-- Evaluate python NLL (baseline vs identified vs random)
-- Print a compact table and write a JSON summary
+WHEN TO USE:
+    - After Phase0 (have rates_python.pt and rates_text.pt)
+    - Want to find the best (keep_fraction, python_floor) combo
+    - Need to balance: "keep enough features" vs "drop non-Python features"
 
-Example:
-  python SHARD/sweep_id_tuning.py \
-    --rates SHARD/out/identification/rates_python.pt \
-    --eval-data SHARD/data/python_eval.jsonl \
-    --layers 1-23 \
-    --keep-fractions 0.30,0.35,0.40,0.45,0.50 \
-    --python-floors 1e-4 \
-    --eval-examples 50
+HOW IT WORKS:
+    1. Sweeps multiple keep_fraction values (e.g., 0.30 to 0.95)
+    2. For each fraction, builds identified + random masks
+    3. Runs NLL evaluation on Python corpus for each mask
+    4. Prints table: fraction → NLL (baseline, identified, random)
+    5. Writes summary.json with all results
+
+WHY THIS EXISTS:
+    - Need to find the "sweet spot": keep enough features for performance
+    - Too few kept → bad NLL; too many kept → no effect
+    - Sweeping automates the search for optimal parameters
+
+TYPICAL USAGE:
+    python SHARD/sweep_id_tuning.py --rates-python SHARD/out/rates_python.pt --rates-text SHARD/out/rates_text.pt --keep-fractions 0.30,0.50,0.70,0.90,0.95 --layers 1-23 --eval-examples 100
+
+OUTPUT:
+    - SHARD/out/id_sweep_k4/summary.json (all results)
+    - Console table showing NLL for each configuration
 """
-
 from __future__ import annotations
 
 import argparse
@@ -25,6 +33,10 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+# Updated paths after reorganization
+# This script calls other scripts via subprocess, so we need to update those paths
+# The actual imports are not needed here since it's a subprocess-based script
 
 
 def run(cmd: list[str]) -> None:
@@ -125,10 +137,11 @@ def main() -> None:
     if not baseline_mask.exists():
         baseline_mask = out_dir / "baseline_mask.pt"
         if not baseline_mask.exists() or not args.resume:
+            # Updated path after moving make_id_mask.py to masks/
             run(
                 [
                     py,
-                    str(root / "SHARD" / "make_id_mask.py"),
+                    str(root / "SHARD" / "masks" / "make_id_mask.py"),
                     "--rates-python",
                     str(rates_path),
                     "--keep-fraction",
@@ -146,10 +159,11 @@ def main() -> None:
     # Baseline NLL (computed once)
     baseline_json = out_dir / "baseline.json"
     if not (args.resume and baseline_json.exists()):
+        # Updated path after moving masked_eval.py to eval/
         run(
             [
                 py,
-                str(root / "SHARD" / "masked_eval.py"),
+                str(root / "SHARD" / "eval" / "masked_eval.py"),
                 "--model",
                 args.model,
                 "--mask",
@@ -197,10 +211,11 @@ def main() -> None:
             rand_json = cfg_dir / "py_random.json"
 
             if not (args.resume and id_mask.exists()):
+                # Updated paths after moving files to masks/ and eval/
                 run(
                     [
                         py,
-                        str(root / "SHARD" / "make_id_mask.py"),
+                        str(root / "SHARD" / "masks" / "make_id_mask.py"),
                         "--rates-python",
                         str(rates_path),
                         "--keep-fraction",
@@ -216,7 +231,7 @@ def main() -> None:
                 run(
                     [
                         py,
-                        str(root / "SHARD" / "make_random_mask.py"),
+                        str(root / "SHARD" / "masks" / "make_random_mask.py"),
                         "--template-mask",
                         str(id_mask),
                         "--seed",
@@ -232,7 +247,7 @@ def main() -> None:
                 run(
                     [
                         py,
-                        str(root / "SHARD" / "masked_eval.py"),
+                        str(root / "SHARD" / "eval" / "masked_eval.py"),
                         "--model",
                         args.model,
                         "--mask",
@@ -258,7 +273,7 @@ def main() -> None:
                 run(
                     [
                         py,
-                        str(root / "SHARD" / "masked_eval.py"),
+                        str(root / "SHARD" / "eval" / "masked_eval.py"),
                         "--model",
                         args.model,
                         "--mask",

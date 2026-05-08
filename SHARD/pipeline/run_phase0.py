@@ -1,13 +1,34 @@
-"""Phase-0 SliceML runner (single command, structured output).
+"""Phase 0: Profile SAE feature activation rates for Python vs text corpora.
 
-Implements the tighter checks you requested:
-A) Percentile relaxation sweep (default: 25; optionally includes 20)
-B) Train/test split: builds mask on train split, evaluates on held-out split
-C) Profiles all layers 1..23 (i.e., all except 0)
+WHEN TO USE:
+    - FIRST STEP in the SHARD pipeline
+    - Need to compute which SAE features activate for Python code vs natural text
+    - Before building any masks (identified, random, etc.)
 
-This script orchestrates existing SHARD tools and writes a structured report.
+HOW IT WORKS:
+    1. Optionally builds corpus via corpus_builder.py (CodeSearchNet + Wikitext)
+    2. For each percentile (default: 25, optionally 20):
+       a. Splits corpus into train/eval
+       b. Profiles SAE rates on train split (calls profile_sae_rates.py)
+       c. Builds identified mask from train rates (calls make_id_mask.py)
+       d. Evaluates NLL on eval split with identified mask (calls masked_eval.py)
+       e. Also evaluates with random mask for control
+    3. Writes structured JSON report comparing results across percentiles
+
+WHY THIS EXISTS:
+    - Need baseline activation rates to identify "Python-relevant" features
+    - The identified mask keeps features where: rate_python > percentile(rate_python - rate_text)
+    - Layer-by-layer profiling avoids OOM on GPU (loads one SAE at a time)
+
+TYPICAL USAGE:
+    python SHARD/run_phase0.py --skip-build --percentiles 25,20 --train-size 400 --eval-size 100 --layers 1-23 --device gpu
+
+OUTPUTS:
+    - SHARD/out/rates_python.pt, rates_text.pt (activation rates per layer)
+    - SHARD/out/id_sweep_k4/k{frac}_f{floor}/mask_identified.pt (masks)
+    - SHARD/out/id_sweep_k4/k{frac}_f{floor}/eval_{split}_identified_nll.json (NLL results)
+    - SHARD/out/id_sweep_k4/summary.json (comparison report)
 """
-
 from __future__ import annotations
 
 import argparse
@@ -18,8 +39,14 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+import sys
 import torch
+from pathlib import Path
 
+# Allow importing from utils/ (sibling directory)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "utils"))
+
+# Updated import after moving device_utils.py to utils/
 from device_utils import resolve_device
 
 
@@ -152,10 +179,11 @@ def main() -> None:
     text_all = data_dir / "text.jsonl"
 
     if not args.skip_build:
+        # Updated path after moving corpus_builder.py to utils/
         run(
             [
                 py,
-                str(root / "SHARD" / "corpus_builder.py"),
+                str(root / "SHARD" / "utils" / "corpus_builder.py"),
                 "--model",
                 args.model,
                 "--n-python",
@@ -202,7 +230,7 @@ def main() -> None:
     run_if_missing(
         [
             py,
-            str(root / "SHARD" / "profile_sae_rates.py"),
+            str(root / "SHARD" / "utils" / "profile_sae_rates.py"),
             "--model",
             args.model,
             "--domain",
@@ -228,7 +256,7 @@ def main() -> None:
     run_if_missing(
         [
             py,
-            str(root / "SHARD" / "profile_sae_rates.py"),
+            str(root / "SHARD" / "utils" / "profile_sae_rates.py"),
             "--model",
             args.model,
             "--domain",
@@ -262,10 +290,11 @@ def main() -> None:
         mask_path = out_dir / f"mask_p{int(perc)}.pt"
 
         # Build mask (A)
+        # Updated path after moving make_diff_mask.py to masks/
         run_if_missing(
             [
                 py,
-                str(root / "SHARD" / "make_diff_mask.py"),
+                str(root / "SHARD" / "masks" / "make_diff_mask.py"),
                 "--rates-python",
                 str(rates_py),
                 "--rates-text",
@@ -291,10 +320,11 @@ def main() -> None:
         tx_base_json = out_dir / f"tx_base_p{int(perc)}.json"
         tx_mask_json = out_dir / f"tx_mask_p{int(perc)}.json"
 
+        # Updated paths after moving masked_eval.py to eval/
         run_if_missing(
             [
                 py,
-                str(root / "SHARD" / "masked_eval.py"),
+                str(root / "SHARD" / "eval" / "masked_eval.py"),
                 "--model",
                 args.model,
                 "--mask",
@@ -318,7 +348,7 @@ def main() -> None:
         run_if_missing(
             [
                 py,
-                str(root / "SHARD" / "masked_eval.py"),
+                str(root / "SHARD" / "eval" / "masked_eval.py"),
                 "--model",
                 args.model,
                 "--mask",
@@ -344,7 +374,7 @@ def main() -> None:
         run_if_missing(
             [
                 py,
-                str(root / "SHARD" / "masked_eval.py"),
+                str(root / "SHARD" / "eval" / "masked_eval.py"),
                 "--model",
                 args.model,
                 "--mask",
@@ -368,7 +398,7 @@ def main() -> None:
         run_if_missing(
             [
                 py,
-                str(root / "SHARD" / "masked_eval.py"),
+                str(root / "SHARD" / "eval" / "masked_eval.py"),
                 "--model",
                 args.model,
                 "--mask",

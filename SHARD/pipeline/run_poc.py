@@ -1,12 +1,34 @@
-"""Phase-0 proof-of-concept runner (CPU-only by default).
+"""Phase 2: End-to-end Proof of Concept evaluation.
 
-This runs a small end-to-end pipeline on Qwen/Qwen3.5-2B:
-1) Build two small corpora (python vs text)
-2) Profile SAE activation rates per feature per layer for each domain
-3) Build differential masks from |rate_py - rate_text|
-4) Evaluate masked vs unmasked average NLL on each corpus
+WHEN TO USE:
+    - AFTER Phase 1 (run_identification.py) has built masks
+    - Want to compare: Full model (X) vs Identified mask (Y) vs Random mask (Z)
+    - Need both NLL evaluation AND HumanEval pass@1 in one script
 
-This is NOT the full SliceML runtime; it is a validation harness.
+HOW IT WORKS:
+    1. Builds two small corpora (Python + text) via corpus_builder.py
+    2. Profiles SAE activation rates via profile_sae_rates.py
+    3. Builds identified and random masks via make_id_mask.py / make_random_mask.py
+    4. Runs next-token NLL evaluation with masked_eval.py (full vs identified vs random)
+    5. Runs HumanEval pass@1 with humaneval_eval.py
+
+WHY THIS EXISTS:
+    - Single script to validate the full hypothesis:
+      "Masking non-Python features preserves coding ability"
+    - HumanEval pass@1 is the gold-standard metric for code generation
+    - NLL is a cheaper proxy metric for "how much capability is preserved"
+
+TYPICAL USAGE:
+    python SHARD/run_poc.py --model Qwen/Qwen3.5-2B --device gpu --layers 1-23 --max-tasks 20 --allow-exec
+
+OUTPUTS:
+    - SHARD/out/poc_nll_results.json (NLL comparison)
+    - SHARD/out/poc_humaneval_results.json (HumanEval comparison)
+    - SHARD/out/poc_samples_*.jsonl (generated completions)
+
+NOTE:
+    - This is the "Proof of Concept" that validates the SHARD approach
+    - For production runs, use run_phase0.py + run_identification.py + humaneval_eval.py separately
 """
 
 import argparse
@@ -35,10 +57,11 @@ def main():
     root = Path(__file__).resolve().parents[1]
     py = sys.executable
 
+    # Updated paths after reorganization
     run(
         [
             py,
-            str(root / "SHARD" / "corpus_builder.py"),
+            str(root / "SHARD" / "utils" / "corpus_builder.py"),
             "--model",
             args.model,
             "--n-python",
@@ -53,7 +76,7 @@ def main():
     run(
         [
             py,
-            str(root / "SHARD" / "profile_sae_rates.py"),
+            str(root / "SHARD" / "utils" / "profile_sae_rates.py"),
             "--model",
             args.model,
             "--domain",
@@ -71,7 +94,7 @@ def main():
     run(
         [
             py,
-            str(root / "SHARD" / "profile_sae_rates.py"),
+            str(root / "SHARD" / "utils" / "profile_sae_rates.py"),
             "--model",
             args.model,
             "--domain",
@@ -90,17 +113,18 @@ def main():
     run(
         [
             py,
-            str(root / "SHARD" / "make_diff_mask.py"),
+            str(root / "SHARD" / "masks" / "make_diff_mask.py"),
             "--diff-percentile",
             str(args.diff_percentile),
         ]
     )
 
     print("\n--- Baseline (unmasked) NLL on python corpus ---")
+    # Updated paths after moving files to eval/ and masks/
     run(
         [
             py,
-            str(root / "SHARD" / "masked_eval.py"),
+            str(root / "SHARD" / "eval" / "masked_eval.py"),
             "--model",
             args.model,
             "--mask",
@@ -122,7 +146,7 @@ def main():
     run(
         [
             py,
-            str(root / "SHARD" / "masked_eval.py"),
+            str(root / "SHARD" / "eval" / "masked_eval.py"),
             "--model",
             args.model,
             "--mask",
@@ -144,7 +168,7 @@ def main():
     run(
         [
             py,
-            str(root / "SHARD" / "masked_eval.py"),
+            str(root / "SHARD" / "eval" / "masked_eval.py"),
             "--model",
             args.model,
             "--mask",
@@ -166,7 +190,7 @@ def main():
     run(
         [
             py,
-            str(root / "SHARD" / "masked_eval.py"),
+            str(root / "SHARD" / "eval" / "masked_eval.py"),
             "--model",
             args.model,
             "--mask",

@@ -1,3 +1,31 @@
+"""Profile SAE feature activation rates for a given domain (Python or text).
+
+WHEN TO USE:
+    - Phase0: compute which SAE features activate for a given corpus
+    - Called by run_phase0.py for both Python and text domains
+    - Produces rates_python.pt / rates_text.pt
+
+HOW IT WORKS:
+    1. Loads model + SAE encoder for each specified layer
+    2. For each example in corpus:
+       - Runs forward pass, hooks into transformer layer
+       - Encodes hidden states → SAE features
+       - Computes binary activation: feature > activation_thresh
+    3. Averages across all examples → activation rate per feature per layer
+    4. Saves: {"rates": dict[int, Tensor], "domain": str, "n_examples": int}
+
+WHY THIS EXISTS:
+    - Need activation rates to identify "Python-relevant" features
+    - Layer-by-layer profiling avoids OOM (loads one SAE at a time)
+    - Rates are the foundation for building identified masks
+
+TYPICAL USAGE:
+    python SHARD/profile_sae_rates.py --model Qwen/Qwen3.5-2B --domain python --layers 1-23 --max-examples 400 --activation-thresh 0.01 --device gpu
+
+OUTPUT:
+    - SHARD/out/rates_python.pt or SHARD/out/rates_text.pt
+    - Contains: rates per layer (Tensor of shape [n_features])
+"""
 import argparse
 import json
 from pathlib import Path
@@ -8,6 +36,7 @@ import torch
 from transformers import AutoTokenizer, AutoModelForCausalLM
 from tqdm import tqdm
 
+# sae_utils is in the same directory (utils/)
 from sae_utils import encode_features
 
 
@@ -156,6 +185,7 @@ def main():
     p.add_argument("--out", type=Path, default=None)
     args = p.parse_args()
 
+    # These modules are in the same directory (utils/)
     from device_utils import resolve_device
     from directml_patch import apply_directml_patches
     device = resolve_device(args.device)
@@ -168,6 +198,7 @@ def main():
 
     tokenizer = AutoTokenizer.from_pretrained(args.model)
     if device.type == "privateuseone":
+        # directml_patch is in the same directory (utils/)
         from directml_patch import load_model_for_directml
         model = load_model_for_directml(args.model, device, dtype=torch.float32)
     else:

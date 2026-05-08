@@ -1,3 +1,33 @@
+"""HumanEval pass@1 evaluation with SAE-based feature masking.
+
+WHEN TO USE:
+    - Phase 2 main result: "Does the identified mask preserve HumanEval coding ability?"
+    - Called by run_identification.py (with --run-humaneval) or run_poc.py
+    - Want to measure pass@1 on HumanEval tasks with/without masking
+
+HOW IT WORKS:
+    1. Loads model + SAEs, installs suppression hooks (like masked_eval.py)
+    2. For each HumanEval task:
+       - Generates completion with do_sample=False (greedy)
+       - Cleans completion to indented function body only
+       - Writes to JSONL for scoring
+    3. Scores completions using Windows-safe subprocess scorer:
+       - Spawns separate process for each task (timeout-based)
+       - No signal.setitimer (not available on Windows)
+    4. Computes pass@1 = fraction of tasks solved
+
+WHY THIS EXISTS:
+    - HumanEval is the standard benchmark for code generation
+    - pass@1 measures: "Does the model get it right on the first try?"
+    - Windows-safe scoring avoids the setitimer issue on Windows
+
+TYPICAL USAGE:
+    python SHARD/humaneval_eval.py --model Qwen/Qwen3.5-2B --device gpu --sae-dir SAES --layers 1-23 --mask SHARD/out/id_sweep_k4/k0.950_f1.0e-04/mask_identified.pt --strength 1.0 --max-tasks 20 --allow-exec
+
+OUTPUT:
+    - JSON with: pass@1, total_tasks, solved_tasks, avg_tokens
+    - JSONL with all generated completions (if --samples-out given)
+"""
 import argparse
 import contextlib
 import json
@@ -6,9 +36,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from multiprocessing import get_context
 
+import sys
 import torch
+from pathlib import Path
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
+# Allow importing from utils/ (sibling directory)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "utils"))
+
+# Updated import after moving sae_utils.py to utils/
 from sae_utils import load_sae
 
 
@@ -356,6 +392,11 @@ def main() -> None:
 
     windows_safe_scoring = not has_setitimer
 
+    # Allow importing from utils/ (sibling directory)
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "utils"))
+
     from device_utils import resolve_device
     from directml_patch import apply_directml_patches
     device = resolve_device(args.device)
@@ -373,6 +414,7 @@ def main() -> None:
     if not args.score_only:
         tokenizer = AutoTokenizer.from_pretrained(args.model)
         if device.type == "privateuseone":
+            # directml_patch is in utils/ (accessed via sys.path)
             from directml_patch import load_model_for_directml
             model = load_model_for_directml(args.model, device, dtype=torch.float32)
         else:

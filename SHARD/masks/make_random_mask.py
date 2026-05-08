@@ -1,3 +1,28 @@
+"""Build RANDOM mask matching per-layer kept counts of a template mask.
+
+WHEN TO USE:
+    - Phase1: as a CONTROL for the identified mask
+    - After building identified mask (make_id_mask.py)
+    - Called by run_identification.py
+
+HOW IT WORKS:
+    1. Loads a template mask (usually the identified mask)
+    2. For each layer, counts how many features are kept (True) in template
+    3. Creates new mask with SAME COUNT per layer, but randomly chosen features
+    4. Uses torch.randperm for reproducible randomness (--seed)
+
+WHY THIS EXISTS:
+    - Control condition: "Is it the specific features, or just fewer features?"
+    - Random mask keeps same number per layer as identified mask
+    - If identified mask outperforms random, it's not just a "less is more" effect
+
+TYPICAL USAGE:
+    python SHARD/make_random_mask.py --template-mask SHARD/out/id_sweep_k4/k0.950_f1.0e-04/mask_identified.pt --seed 42 --out SHARD/out/id_sweep_k4/k0.950_f1.0e-04/mask_random.pt
+
+OUTPUT:
+    - mask_random.pt: dict[int, Tensor] with same per-layer kept counts as template
+    - Prints per-layer statistics (kept count, fraction)
+"""
 import argparse
 from pathlib import Path
 

@@ -1,3 +1,30 @@
+"""Build IDENTIFIED mask from Python SAE activation rates.
+
+WHEN TO USE:
+    - Phase 1: after run_phase0.py produces rates_python.pt
+    - Want to keep features that are "Python-relevant"
+    - Called by run_identification.py (or standalone)
+
+HOW IT WORKS:
+    1. Loads Python activation rates (from profile_sae_rates.py)
+    2. For each layer, computes threshold:
+       - Keep features where: rate_python > percentile(rate_python - rate_text)
+       - Default percentile: 20 (keeps top 80% most Python-specific features)
+    3. Optionally applies a floor: features with rate < floor are always dropped
+    4. Saves mask as dict[int, Tensor] (layer → bool tensor, True = keep)
+
+WHY THIS EXISTS:
+    - The identified mask should keep features that fire for Python code
+    - By comparing Python vs text rates, we identify "Python-specific" features
+    - This is the core hypothesis: masking non-Python features preserves coding
+
+TYPICAL USAGE:
+    python SHARD/make_id_mask.py --rates-python SHARD/out/rates_python.pt --keep-fraction 0.95 --python-floor 1e-4 --out SHARD/out/id_sweep_k4/k0.950_f1.0e-04/mask_identified.pt
+
+OUTPUT:
+    - mask_identified.pt: dict[int, Tensor] where True = keep that feature
+    - Prints per-layer statistics (kept count, fraction, eligible count)
+"""
 import argparse
 from pathlib import Path
 

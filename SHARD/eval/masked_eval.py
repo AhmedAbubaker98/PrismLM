@@ -1,12 +1,45 @@
+"""Next-token NLL evaluation with SAE-based feature masking.
+
+WHEN TO USE:
+    - Phase 2 evaluation: measure "how much language modeling capability is preserved"
+    - Compare NLL between: full model vs identified mask vs random mask
+    - Called by run_phase0.py, run_identification.py, run_poc.py
+
+HOW IT WORKS:
+    1. Loads model + specified SAE layers
+    2. Installs suppression hooks on transformer layers:
+       - Encodes hidden states → SAE features
+       - Drops (masks out) features not in keep_mask
+       - Decodes back to residual stream and subtracts from original
+    3. Runs forward pass on evaluation corpus, computes average NLL
+    4. Tracks non-finite outputs (NaN/Inf) as a failure metric
+
+WHY THIS EXISTS:
+    - NLL is a proxy for "model quality": lower = better
+    - If identified mask preserves Python ability, NLL on Python corpus should stay low
+    - Random mask should show higher NLL (worse) if our identification is correct
+
+TYPICAL USAGE:
+    python SHARD/masked_eval.py --model Qwen/Qwen3.5-2B --layers 1-23 --mask SHARD/out/id_sweep_k4/k0.950_f1.0e-04/mask_identified.pt --strength 1.0 --eval-data SHARD/data/python_eval.jsonl --device gpu
+
+OUTPUT:
+    JSON with: examples, avg_nll, finite_examples, nonfinite_examples, nonfinite_rate
+"""
 import argparse
 import json
 import math
 from pathlib import Path
 
+import sys
 import torch
+from pathlib import Path
 from transformers import AutoTokenizer, AutoModelForCausalLM
 from tqdm import tqdm
 
+# Allow importing from utils/ (sibling directory)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "utils"))
+
+# Updated import after moving sae_utils.py to utils/
 from sae_utils import load_sae, encode_features
 
 
@@ -125,6 +158,11 @@ def main():
             return torch.bfloat16
         raise ValueError(f"Unsupported dtype: {name!r} (use float32/float16/bfloat16)")
 
+    # Allow importing from utils/ (sibling directory)
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "utils"))
+
     from device_utils import resolve_device
     from directml_patch import apply_directml_patches
     device = resolve_device(args.device)
@@ -133,7 +171,8 @@ def main():
     if device.type == "privateuseone":
         apply_directml_patches()
 
-    mask_blob = torch.load(args.mask, map_location="cpu")
+    mask# directml_patch is in utils/ (accessed via sys.path)
+        _blob = torch.load(args.mask, map_location="cpu")
     mask_by_layer: dict[int, torch.Tensor] = {int(k): v for k, v in mask_blob["mask"].items()}
 
     tokenizer = AutoTokenizer.from_pretrained(args.model)

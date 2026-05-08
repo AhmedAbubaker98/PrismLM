@@ -1,3 +1,30 @@
+"""Build profiling corpus from CodeSearchNet (Python) + Wikitext (text).
+
+WHEN TO USE:
+    - Phase0: need corpus to profile SAE activation rates
+    - Called by run_phase0.py (or standalone)
+    - Before running profile_sae_rates.py
+
+HOW IT WORKS:
+    1. Downloads CodeSearchNet Python functions (train split)
+    2. Downloads Wikitext-103 raw text (train split)
+    3. Reservoir-samples N examples from each (no need to load all data)
+    4. Tokenizes with model's tokenizer, keeps only examples with length < max_length
+    5. Writes JSONL: {"text": ..., "domain": "python"|"text", "token_ids": [...]}
+
+WHY THIS EXISTS:
+    - Need diverse text to compute "text" feature rates (contrast with Python)
+    - CodeSearchNet provides real Python functions
+    - Wikitext provides natural language text
+    - Sampling avoids OOM on large datasets
+
+TYPICAL USAGE:
+    python SHARD/corpus_builder.py --model Qwen/Qwen3.5-2B --n-python 400 --n-text 400 --max-length 256
+
+OUTPUT:
+    - SHARD/data/python.jsonl (Python corpus)
+    - SHARD/data/text.jsonl (text corpus)
+"""
 import argparse
 import json
 import random

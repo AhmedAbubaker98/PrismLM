@@ -1,4 +1,27 @@
-"""Device utilities for unified CPU/GPU (DirectML) support."""
+"""Device utilities for unified CPU/GPU (DirectML) support.
+
+WHEN TO USE:
+    - Any script that accepts a `--device` CLI argument
+    - Need to run on AMD GPU (RX 9070) via DirectML on Windows
+    - Want automatic device selection with sensible defaults
+
+HOW IT WORKS:
+    - `resolve_device()`: Maps string arguments to torch.device objects
+    - Supports: 'cpu', 'cuda', 'dml'/'gpu' (DirectML), 'auto' (best available)
+    - DirectML adapter 1 = AMD RX 9070 (discrete GPU)
+    - DirectML adapter 0 = integrated GPU (fallback)
+
+WHY THIS EXISTS:
+    - CUDA doesn't work on AMD GPUs on Windows
+    - DirectML (`torch-directml`) is the supported AMD GPU path
+    - Need a single function that all scripts call for device selection
+    - Avoids duplicating device-selection logic across 10+ scripts
+
+TYPICAL USAGE:
+    from device_utils import resolve_device
+    device = resolve_device(args.device)  # args.device = 'gpu', 'cpu', 'auto', etc.
+    model = model.to(device)
+"""
 from __future__ import annotations
 
 import os
@@ -6,6 +29,26 @@ import torch
 
 
 def resolve_device(device_arg: str | None = None) -> torch.device:
+    """Resolve a device string to a torch.device.
+
+    WHEN TO USE:
+        Call this at the start of any script that uses a model or tensors.
+        Pass the user's --device argument (or None for auto-detection).
+
+    SUPPORTED VALUES:
+        - 'cpu' → CPU (always available)
+        - 'cuda', 'cuda:0' → NVIDIA GPU via CUDA
+        - 'dml', 'dml:0', 'dml:1', 'gpu', 'privateuseone:0' → DirectML (AMD GPU)
+        - 'auto' → DirectML if available, else CPU
+
+    WHY DIRECTML:
+        AMD RX 9070 on Windows requires DirectML. The device type is
+        'privateuseone' (PyTorch's generic extension device). Adapter 1
+        is the RX 9070; adapter 0 is the integrated GPU.
+
+    RETURNS:
+        torch.device: The resolved device object.
+    """
     """Resolve a device string to a torch.device.
 
     Supports:
